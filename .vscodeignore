@@ -1,0 +1,15 @@
+src/**
+test/**
+out/test/**
+node_modules/**
+.claude/**
+_reference/**
+scripts/**
+.github/**
+*.vsix
+.gitattributes
+esbuild.js
+esbuild.test.js
+tsconfig.json
+**/*.map
+.gitignore

@@ -1,0 +1,184 @@
+{
+  "name": "agent-notify-for-vscode",
+  "displayName": "Agent Notify for VS Code",
+  "description": "Windows toast notifications when Claude Code finishes a task, needs approval, or asks a question. Works locally and over Remote-SSH.",
+  "version": "1.0.0",
+  "publisher": "yuankuanzhang",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Youngerkind/agent-notify.git"
+  },
+  "homepage": "https://github.com/Youngerkind/agent-notify#readme",
+  "bugs": {
+    "url": "https://github.com/Youngerkind/agent-notify/issues"
+  },
+  "engines": {
+    "vscode": "^1.94.0"
+  },
+  "l10n": "./l10n",
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "claude",
+    "claude-code",
+    "notification",
+    "remote-ssh",
+    "windows",
+    "toast"
+  ],
+  "icon": "resources/icon.png",
+  "extensionKind": [
+    "ui"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Agent Notify reads hook event files and can install Claude Code hooks into .claude/settings.local.json. Installing hooks is disabled in untrusted workspaces."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "claudeAlert.installHooks",
+        "title": "%command.installHooks%"
+      },
+      {
+        "command": "claudeAlert.removeHooks",
+        "title": "%command.removeHooks%"
+      },
+      {
+        "command": "claudeAlert.testNotification",
+        "title": "%command.testNotification%"
+      },
+      {
+        "command": "claudeAlert.toggle",
+        "title": "%command.toggle%"
+      },
+      {
+        "command": "claudeAlert.openEventFile",
+        "title": "%command.openEventFile%"
+      },
+      {
+        "command": "claudeAlert.clearEventLog",
+        "title": "%command.clearEventLog%"
+      }
+    ],
+    "configuration": {
+      "title": "%configuration.title%",
+      "properties": {
+        "claudeAlert.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.enabled.description%"
+        },
+        "claudeAlert.onlyWhenUnfocused": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.onlyWhenUnfocused.description%"
+        },
+        "claudeAlert.notifyOnStop": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.notifyOnStop.description%"
+        },
+        "claudeAlert.notifyOnPermission": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.notifyOnPermission.description%"
+        },
+        "claudeAlert.notifyOnNotification": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.notifyOnNotification.description%"
+        },
+        "claudeAlert.notifyOnElicitation": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.notifyOnElicitation.description%"
+        },
+        "claudeAlert.cooldownMs": {
+          "type": "number",
+          "default": 3000,
+          "minimum": 0,
+          "description": "%config.cooldownMs.description%"
+        },
+        "claudeAlert.pollIntervalMs": {
+          "type": "number",
+          "default": 1000,
+          "minimum": 250,
+          "description": "%config.pollIntervalMs.description%"
+        },
+        "claudeAlert.eventFile": {
+          "type": "string",
+          "default": ".claude/alert/events.jsonl",
+          "description": "%config.eventFile.description%"
+        },
+        "claudeAlert.hookShell": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "bash",
+            "powershell"
+          ],
+          "default": "auto",
+          "description": "%config.hookShell.description%"
+        },
+        "claudeAlert.autoPromptInstall": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.autoPromptInstall.description%"
+        },
+        "claudeAlert.sound": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.sound.description%"
+        },
+        "claudeAlert.toastAppId": {
+          "type": "string",
+          "default": "Microsoft.VisualStudioCode",
+          "description": "%config.toastAppId.description%"
+        },
+        "claudeAlert.eventLogMaxEvents": {
+          "type": "number",
+          "default": 300,
+          "minimum": 0,
+          "description": "%config.eventLogMaxEvents.description%"
+        },
+        "claudeAlert.eventLogMaxAgeDays": {
+          "type": "number",
+          "default": 7,
+          "minimum": 0,
+          "description": "%config.eventLogMaxAgeDays.description%"
+        },
+        "claudeAlert.eventLogMaxBytes": {
+          "type": "number",
+          "default": 2097152,
+          "minimum": 0,
+          "description": "%config.eventLogMaxBytes.description%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node esbuild.test.js && node --test test/core.test.cjs && npm run build --silent && node test/smoke.cjs",
+    "vscode:prepublish": "npm run typecheck && npm run build",
+    "package": "npm run build && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "~1.94.0",
+    "@vscode/vsce": "^2.32.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0"
+  }
+}
