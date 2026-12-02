@@ -2,7 +2,7 @@
   "name": "agent-notify-for-vscode",
   "displayName": "Agent Notify for VS Code",
   "description": "Windows toast notifications when Claude Code finishes a task, needs approval, or asks a question. Works locally and over Remote-SSH.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "yuankuanzhang",
   "license": "MIT",
   "repository": {

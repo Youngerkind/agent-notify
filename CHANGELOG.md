@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Updated the repository, homepage, and issue links to the new GitHub project.
+- No functional changes.
+
 ## 1.0.0
 
 - First public release.
