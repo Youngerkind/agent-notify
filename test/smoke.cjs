@@ -74,7 +74,11 @@ const fakeVscode = {
   workspace: {
     isTrusted: true,
     workspaceFolders: [{ uri: folderUri, name: 'smoke', index: 0 }],
-    getConfiguration: () => ({ get: (_key, fallback) => fallback, update: async () => undefined }),
+    getConfiguration: () => ({
+      get: (_key, fallback) => fallback,
+      inspect: () => ({ defaultValue: undefined }),
+      update: async () => undefined,
+    }),
     onDidChangeWorkspaceFolders: () => disposable(),
     onDidChangeConfiguration: () => disposable(),
     openTextDocument: async () => ({}),

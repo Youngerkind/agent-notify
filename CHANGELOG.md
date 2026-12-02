@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Fix the 1.0.x migration so legacy `claudeAlert` defaults no longer override the new `.claude/notify/events.jsonl` path.
+
 ## 1.1.0
 
 - Added **Agent Notify: Switch Language (English / 中文)** and the `agentNotify.language` setting; notifications and extension messages can switch at runtime, defaulting to English.

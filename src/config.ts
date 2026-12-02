@@ -25,13 +25,20 @@ export interface AlertConfig {
 }
 
 /**
- * Reads `agentNotify.*`. Values still stored under the legacy `claudeAlert.*`
- * prefix are used as defaults, so existing user settings keep working.
+ * Reads `agentNotify.*`. Values explicitly stored under the legacy
+ * `claudeAlert.*` prefix are used as a fallback, so existing user settings
+ * keep working while stale defaults from the old manifest are ignored.
  */
 export function getConfig(): AlertConfig {
   const c = vscode.workspace.getConfiguration('agentNotify');
   const legacy = vscode.workspace.getConfiguration('claudeAlert');
-  const read = <T>(key: string, fallback: T): T => c.get<T>(key, legacy.get<T>(key, fallback));
+  const read = <T>(key: string, fallback: T): T => {
+    const current = explicitValue<T>(c, key);
+    if (current !== undefined) return current;
+    const legacyValue = explicitValue<T>(legacy, key);
+    if (legacyValue !== undefined) return legacyValue;
+    return c.get<T>(key, fallback);
+  };
 
   return {
     enabled: read('enabled', true),
@@ -62,4 +69,14 @@ export function toFilterOptions(config: AlertConfig): FilterOptions {
     notifyOnNotification: config.notifyOnNotification,
     notifyOnElicitation: config.notifyOnElicitation,
   };
+}
+
+/**
+ * Returns only a value the user actually set (workspace folder, workspace or
+ * global), never the default contributed by a previous extension version.
+ */
+function explicitValue<T>(configuration: vscode.WorkspaceConfiguration, key: string): T | undefined {
+  const inspected = configuration.inspect<T>(key);
+  if (!inspected) return undefined;
+  return inspected.workspaceFolderValue ?? inspected.workspaceValue ?? inspected.globalValue;
 }
