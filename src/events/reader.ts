@@ -1,5 +1,6 @@
 import { TextDecoder } from 'node:util';
 import * as vscode from 'vscode';
+import { t } from '../l10n';
 import { splitJsonObjects } from './jsonStream';
 import { eventFileUri } from './paths';
 import type { AlertEvent, RawHookPayload } from './types';
@@ -15,7 +16,7 @@ interface FileState {
 const MAX_FILE_BYTES = 2_000_000;
 
 /**
- * Polls `<workspace>/.claude/alert/events.jsonl` in every workspace folder.
+ * Polls `<workspace>/.claude/notify/events.jsonl` in every workspace folder.
  *
  * `workspace.fs` works with any scheme, so the same code reads local files and
  * `vscode-remote://` files when the extension runs on the UI side of a
@@ -154,7 +155,7 @@ export class EventReader implements vscode.Disposable {
     try {
       data = await vscode.workspace.fs.readFile(uri);
     } catch (err) {
-      this.log.appendLine(`[poll] read ${key} 失败: ${String(err)}`);
+      this.log.appendLine(t('[poll] failed to read {0}: {1}', key, String(err)));
       return;
     }
 
@@ -181,7 +182,7 @@ export class EventReader implements vscode.Disposable {
     for (const value of values) this.handle(value, key);
 
     if (data.byteLength > MAX_FILE_BYTES) {
-      this.log.appendLine(`[poll] ${key} 超过 2MB，清空事件文件`);
+      this.log.appendLine(t('[poll] {0} exceeds 2 MB; cleared the event file', key));
       await vscode.workspace.fs.writeFile(uri, new Uint8Array(0));
       st.offset = 0;
       st.pending = '';
@@ -195,13 +196,13 @@ export class EventReader implements vscode.Disposable {
     if (!wrapped) return;
 
     if (wrapped.alert !== 1 || wrapped.nonce !== this.nonce) {
-      this.log.appendLine('[event] 忽略事件：nonce 不匹配或格式未知');
+      this.log.appendLine(t('[event] ignored: nonce mismatch or unknown format'));
       return;
     }
 
     const payload = asRecord(wrapped.payload);
     if (!payload) {
-      this.log.appendLine('[event] 忽略事件：payload 不是对象');
+      this.log.appendLine(t('[event] ignored: payload is not an object'));
       return;
     }
 
@@ -228,7 +229,7 @@ export class EventReader implements vscode.Disposable {
     try {
       this.handler?.(event);
     } catch (err) {
-      this.log.appendLine(`[event] 处理失败: ${String(err)}`);
+      this.log.appendLine(t('[event] handler failed: {0}', String(err)));
     }
   }
 

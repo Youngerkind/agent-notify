@@ -2,7 +2,7 @@
   "name": "agent-notify-for-vscode",
   "displayName": "Agent Notify for VS Code",
   "description": "Windows toast notifications when Claude Code finishes a task, needs approval, or asks a question. Works locally and over Remote-SSH.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "publisher": "yuankuanzhang",
   "license": "MIT",
   "repository": {
@@ -46,81 +46,98 @@
   "contributes": {
     "commands": [
       {
-        "command": "claudeAlert.installHooks",
+        "command": "agentNotify.installHooks",
         "title": "%command.installHooks%"
       },
       {
-        "command": "claudeAlert.removeHooks",
+        "command": "agentNotify.removeHooks",
         "title": "%command.removeHooks%"
       },
       {
-        "command": "claudeAlert.testNotification",
+        "command": "agentNotify.testNotification",
         "title": "%command.testNotification%"
       },
       {
-        "command": "claudeAlert.toggle",
+        "command": "agentNotify.toggle",
         "title": "%command.toggle%"
       },
       {
-        "command": "claudeAlert.openEventFile",
+        "command": "agentNotify.openEventFile",
         "title": "%command.openEventFile%"
       },
       {
-        "command": "claudeAlert.clearEventLog",
+        "command": "agentNotify.clearEventLog",
         "title": "%command.clearEventLog%"
+      },
+      {
+        "command": "agentNotify.switchLanguage",
+        "title": "%command.switchLanguage%"
       }
     ],
     "configuration": {
       "title": "%configuration.title%",
       "properties": {
-        "claudeAlert.enabled": {
+        "agentNotify.language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "zh-cn"
+          ],
+          "enumDescriptions": [
+            "%config.language.en%",
+            "%config.language.zh-cn%"
+          ],
+          "default": "en",
+          "description": "%config.language.description%"
+        },
+        "agentNotify.enabled": {
           "type": "boolean",
           "default": true,
           "description": "%config.enabled.description%"
         },
-        "claudeAlert.onlyWhenUnfocused": {
+        "agentNotify.onlyWhenUnfocused": {
           "type": "boolean",
           "default": true,
           "description": "%config.onlyWhenUnfocused.description%"
         },
-        "claudeAlert.notifyOnStop": {
+        "agentNotify.notifyOnStop": {
           "type": "boolean",
           "default": true,
           "description": "%config.notifyOnStop.description%"
         },
-        "claudeAlert.notifyOnPermission": {
+        "agentNotify.notifyOnPermission": {
           "type": "boolean",
           "default": true,
           "description": "%config.notifyOnPermission.description%"
         },
-        "claudeAlert.notifyOnNotification": {
+        "agentNotify.notifyOnNotification": {
           "type": "boolean",
           "default": true,
           "description": "%config.notifyOnNotification.description%"
         },
-        "claudeAlert.notifyOnElicitation": {
+        "agentNotify.notifyOnElicitation": {
           "type": "boolean",
           "default": true,
           "description": "%config.notifyOnElicitation.description%"
         },
-        "claudeAlert.cooldownMs": {
+        "agentNotify.cooldownMs": {
           "type": "number",
           "default": 3000,
           "minimum": 0,
           "description": "%config.cooldownMs.description%"
         },
-        "claudeAlert.pollIntervalMs": {
+        "agentNotify.pollIntervalMs": {
           "type": "number",
           "default": 1000,
           "minimum": 250,
           "description": "%config.pollIntervalMs.description%"
         },
-        "claudeAlert.eventFile": {
+        "agentNotify.eventFile": {
           "type": "string",
-          "default": ".claude/alert/events.jsonl",
+          "default": ".claude/notify/events.jsonl",
           "description": "%config.eventFile.description%"
         },
-        "claudeAlert.hookShell": {
+        "agentNotify.hookShell": {
           "type": "string",
           "enum": [
             "auto",
@@ -130,34 +147,34 @@
           "default": "auto",
           "description": "%config.hookShell.description%"
         },
-        "claudeAlert.autoPromptInstall": {
+        "agentNotify.autoPromptInstall": {
           "type": "boolean",
           "default": true,
           "description": "%config.autoPromptInstall.description%"
         },
-        "claudeAlert.sound": {
+        "agentNotify.sound": {
           "type": "boolean",
           "default": false,
           "description": "%config.sound.description%"
         },
-        "claudeAlert.toastAppId": {
+        "agentNotify.toastAppId": {
           "type": "string",
           "default": "Microsoft.VisualStudioCode",
           "description": "%config.toastAppId.description%"
         },
-        "claudeAlert.eventLogMaxEvents": {
+        "agentNotify.eventLogMaxEvents": {
           "type": "number",
           "default": 300,
           "minimum": 0,
           "description": "%config.eventLogMaxEvents.description%"
         },
-        "claudeAlert.eventLogMaxAgeDays": {
+        "agentNotify.eventLogMaxAgeDays": {
           "type": "number",
           "default": 7,
           "minimum": 0,
           "description": "%config.eventLogMaxAgeDays.description%"
         },
-        "claudeAlert.eventLogMaxBytes": {
+        "agentNotify.eventLogMaxBytes": {
           "type": "number",
           "default": 2097152,
           "minimum": 0,

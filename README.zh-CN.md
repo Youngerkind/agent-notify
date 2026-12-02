@@ -4,6 +4,8 @@
 
 在 Claude Code 完成任务、请求授权或向你提问时，弹一个 Windows 系统通知。本地 VS Code 和 Remote-SSH 都可以使用。
 
+很多人说，把任务交给 agent 之后就可以去泡杯茶、刷会儿手机。但现实往往是：切出 VS Code 看文献、刷网页，回来才发现 agent 一直在等你授权，或者卡在几个拿不准的问题上——这段时间其实白等了。Agent Notify 就是为了解决这个问题：当 agent 需要你时，Windows 会弹出系统级通知，让你第一时间知道。
+
 > Agent Notify 与 Anthropic 无关。“Claude”和“Claude Code”是 Anthropic 的商标。
 
 ## 它做了什么
@@ -43,7 +45,7 @@ Agent Notify 把 Claude Code 的 hooks 接到 Windows 通知上。执行 **Agent
 每个 hook 会把事件 JSON 追加到：
 
 ```text
-<workspace>/.claude/alert/events.jsonl
+<workspace>/.claude/notify/events.jsonl
 ```
 
 扩展轮询这个文件，并弹出 Windows Toast。
@@ -51,7 +53,7 @@ Agent Notify 把 Claude Code 的 hooks 接到 Windows 通知上。执行 **Agent
 **它不会做的事**
 
 - **不会修改全局 `~/.claude/settings.json`。**
-- 只增删自己带 `CLAUDE_ALERT_HOOK_V1` 标记的条目，其他 hooks 和设置保持不变。
+- 只增删自己带 `AGENT_NOTIFY_HOOK_V1` 标记的条目，其他 hooks 和设置保持不变。
 - 只有你显式运行安装命令并确认预览后才会写入；不会静默修改配置。
 - 不读取 Claude 的对话记录，也不访问网络。
 
@@ -108,31 +110,35 @@ Remote-SSH 场景请安装到**本地**窗口。扩展运行在 Windows 侧，�
 | Agent Notify: 移除 Claude Hooks | 只删除 Agent Notify 自己的 hook 条目 |
 | Agent Notify: 发送测试通知 | 弹一条测试通知 |
 | Agent Notify: 开启 / 关闭通知 | 切换通知开关 |
-| Agent Notify: 查看事件日志 | 打开 `.claude/alert/events.jsonl` |
+| Agent Notify: 查看事件日志 | 打开 `.claude/notify/events.jsonl` |
 | Agent Notify: 清空事件日志 | 清空一个或全部工作区的事件日志 |
+| Agent Notify: 切换语言 (English / 中文) | 在英文和简体中文之间切换扩展提示 |
 
 ## 设置
 
 | 设置 | 默认值 | 说明 |
 |---|---|---|
-| `claudeAlert.enabled` | `true` | 总开关 |
-| `claudeAlert.onlyWhenUnfocused` | `true` | 仅窗口失焦时弹系统通知 |
-| `claudeAlert.notifyOnStop` | `true` | 任务完成通知 |
-| `claudeAlert.notifyOnPermission` | `true` | 授权请求通知 |
-| `claudeAlert.notifyOnNotification` | `true` | 通用通知 |
-| `claudeAlert.notifyOnElicitation` | `true` | 提问通知 |
-| `claudeAlert.cooldownMs` | `3000` | 通知冷却（毫秒） |
-| `claudeAlert.pollIntervalMs` | `1000` | 事件文件轮询间隔（毫秒） |
-| `claudeAlert.eventFile` | `.claude/alert/events.jsonl` | 相对工作区根目录的事件文件 |
-| `claudeAlert.hookShell` | `auto` | `auto` / `bash` / `powershell` |
-| `claudeAlert.autoPromptInstall` | `true` | 工作区未安装 hooks 时提示 |
-| `claudeAlert.sound` | `false` | 通知声音 |
-| `claudeAlert.toastAppId` | `Microsoft.VisualStudioCode` | Windows AppUserModelID |
-| `claudeAlert.eventLogMaxEvents` | `300` | 只保留最近 N 条；0 关闭 |
-| `claudeAlert.eventLogMaxAgeDays` | `7` | N 天未写入则清空；0 关闭 |
-| `claudeAlert.eventLogMaxBytes` | `2097152` | 超过该字节数则清空；0 关闭 |
+| `agentNotify.language` | `en` | 通知和扩展提示的语言（`en` 或 `zh-cn`） |
+| `agentNotify.enabled` | `true` | 总开关 |
+| `agentNotify.onlyWhenUnfocused` | `true` | 仅窗口失焦时弹系统通知 |
+| `agentNotify.notifyOnStop` | `true` | 任务完成通知 |
+| `agentNotify.notifyOnPermission` | `true` | 授权请求通知 |
+| `agentNotify.notifyOnNotification` | `true` | 通用通知 |
+| `agentNotify.notifyOnElicitation` | `true` | 提问通知 |
+| `agentNotify.cooldownMs` | `3000` | 通知冷却（毫秒） |
+| `agentNotify.pollIntervalMs` | `1000` | 事件文件轮询间隔（毫秒） |
+| `agentNotify.eventFile` | `.claude/notify/events.jsonl` | 相对工作区根目录的事件文件 |
+| `agentNotify.hookShell` | `auto` | `auto` / `bash` / `powershell` |
+| `agentNotify.autoPromptInstall` | `true` | 工作区未安装 hooks 时提示 |
+| `agentNotify.sound` | `false` | 通知声音 |
+| `agentNotify.toastAppId` | `Microsoft.VisualStudioCode` | Windows AppUserModelID |
+| `agentNotify.eventLogMaxEvents` | `300` | 只保留最近 N 条；0 关闭 |
+| `agentNotify.eventLogMaxAgeDays` | `7` | N 天未写入则清空；0 关闭 |
+| `agentNotify.eventLogMaxBytes` | `2097152` | 超过该字节数则清空；0 关闭 |
 
-命令 ID 和设置前缀仍保留 `claudeAlert`，以兼容早期版本。
+设置前缀已改为 `agentNotify.`。旧 `claudeAlert.` 前缀下的配置仍然会被读取，旧命令 ID 也保留为隐藏别名。从 1.0.x 升级后，请重新执行一次 **安装 / 更新 Claude Hooks**，让 hooks 写入新的 `.claude/notify/events.jsonl` 路径。
+
+`agentNotify.language` 只影响运行时文案（通知、弹窗、输出通道）；命令标题和设置描述仍跟随 VS Code 的显示语言。
 
 ## 工作原理
 
@@ -140,7 +146,7 @@ Remote-SSH 场景请安装到**本地**窗口。扩展运行在 Windows 侧，�
 Claude Code hooks（Stop / PermissionRequest / Elicitation / Notification）
         │  stdin JSON
         ▼
-<workspace>/.claude/alert/events.jsonl
+<workspace>/.claude/notify/events.jsonl
         │  workspace.fs 轮询（本地或 vscode-remote）
         ▼
 Windows 侧扩展 → 去重 / 冷却 → Windows Toast
@@ -148,7 +154,7 @@ Windows 侧扩展 → 去重 / 冷却 → Windows Toast
 
 ## 事件日志
 
-- 路径：`<workspace>/.claude/alert/events.jsonl`；
+- 路径：`<workspace>/.claude/notify/events.jsonl`；
 - 只存在于工作区本地，并加入 `.git/info/exclude`；
 - 每条事件带安装时生成的随机 nonce，伪造事件会被忽略；
 - 自动维护是静默的，只在 **Agent Notify** 输出面板留一行记录。

@@ -9,9 +9,13 @@ export class StatusBar implements vscode.Disposable {
 
   constructor() {
     this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
-    this.item.command = 'claudeAlert.toggle';
+    this.item.command = 'agentNotify.toggle';
     this.render();
     this.item.show();
+  }
+
+  refresh(): void {
+    this.render();
   }
 
   setEnabled(enabled: boolean): void {

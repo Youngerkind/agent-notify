@@ -4,6 +4,8 @@ English | [简体中文](README.zh-CN.md)
 
 Windows toast notifications when Claude Code finishes a task, needs approval, or asks you a question. Works in local VS Code windows and over Remote-SSH.
 
+People say that once you hand a task to an agent, you can go make tea or scroll your phone. In practice, you step away from VS Code, read a paper or browse the web, and come back to find the agent has been waiting for permission or for answers to a few uncertain questions — time you spent waiting for nothing. Agent Notify exists to fix that: when the agent needs you, you get a system-level Windows notification and know right away.
+
 > Agent Notify is not affiliated with Anthropic. "Claude" and "Claude Code" are trademarks of Anthropic.
 
 ## What it does
@@ -43,7 +45,7 @@ The installed entries look like this (simplified; the real command also carries 
 Each hook appends the event JSON to:
 
 ```text
-<workspace>/.claude/alert/events.jsonl
+<workspace>/.claude/notify/events.jsonl
 ```
 
 The extension polls that file and shows a Windows toast.
@@ -51,7 +53,7 @@ The extension polls that file and shows a Windows toast.
 **What it does not do**
 
 - It does **not** modify the global `~/.claude/settings.json`.
-- It only touches its own entries (marked `CLAUDE_ALERT_HOOK_V1`); your other hooks and settings are preserved.
+- It only touches its own entries (marked `AGENT_NOTIFY_HOOK_V1`); your other hooks and settings are preserved.
 - Nothing is written until you explicitly run the install command and confirm the preview.
 - It does not read Claude transcripts, and it makes no network requests.
 
@@ -108,31 +110,35 @@ For Remote-SSH, install the extension in a **local** window. It runs on the Wind
 | Agent Notify: Remove Claude Hooks | Remove only Agent Notify hook entries |
 | Agent Notify: Send Test Notification | Show a test toast |
 | Agent Notify: Enable / Disable Notifications | Toggle notifications |
-| Agent Notify: Open Event Log | Open `.claude/alert/events.jsonl` |
+| Agent Notify: Open Event Log | Open `.claude/notify/events.jsonl` |
 | Agent Notify: Clear Event Log | Clear the event log for one or all workspaces |
+| Agent Notify: Switch Language (English / 中文) | Switch extension messages between English and Simplified Chinese |
 
 ## Settings
 
 | Setting | Default | Description |
 |---|---|---|
-| `claudeAlert.enabled` | `true` | Master switch |
-| `claudeAlert.onlyWhenUnfocused` | `true` | Only show OS toasts while the window is unfocused |
-| `claudeAlert.notifyOnStop` | `true` | Notify on task completion |
-| `claudeAlert.notifyOnPermission` | `true` | Notify on permission requests |
-| `claudeAlert.notifyOnNotification` | `true` | Notify on generic notifications |
-| `claudeAlert.notifyOnElicitation` | `true` | Notify on questions |
-| `claudeAlert.cooldownMs` | `3000` | Minimum interval between notifications |
-| `claudeAlert.pollIntervalMs` | `1000` | Event-file polling interval |
-| `claudeAlert.eventFile` | `.claude/alert/events.jsonl` | Workspace-relative event file |
-| `claudeAlert.hookShell` | `auto` | `auto`, `bash`, or `powershell` |
-| `claudeAlert.autoPromptInstall` | `true` | Prompt when a workspace has no hooks |
-| `claudeAlert.sound` | `false` | Play a sound with toasts |
-| `claudeAlert.toastAppId` | `Microsoft.VisualStudioCode` | Windows AppUserModelID |
-| `claudeAlert.eventLogMaxEvents` | `300` | Keep the newest N events; 0 disables |
-| `claudeAlert.eventLogMaxAgeDays` | `7` | Clear after N days without writes; 0 disables |
-| `claudeAlert.eventLogMaxBytes` | `2097152` | Clear above this size; 0 disables |
+| `agentNotify.language` | `en` | Language for notifications and extension messages (`en` or `zh-cn`) |
+| `agentNotify.enabled` | `true` | Master switch |
+| `agentNotify.onlyWhenUnfocused` | `true` | Only show OS toasts while the window is unfocused |
+| `agentNotify.notifyOnStop` | `true` | Notify on task completion |
+| `agentNotify.notifyOnPermission` | `true` | Notify on permission requests |
+| `agentNotify.notifyOnNotification` | `true` | Notify on generic notifications |
+| `agentNotify.notifyOnElicitation` | `true` | Notify on questions |
+| `agentNotify.cooldownMs` | `3000` | Minimum interval between notifications |
+| `agentNotify.pollIntervalMs` | `1000` | Event-file polling interval |
+| `agentNotify.eventFile` | `.claude/notify/events.jsonl` | Workspace-relative event file |
+| `agentNotify.hookShell` | `auto` | `auto`, `bash`, or `powershell` |
+| `agentNotify.autoPromptInstall` | `true` | Prompt when a workspace has no hooks |
+| `agentNotify.sound` | `false` | Play a sound with toasts |
+| `agentNotify.toastAppId` | `Microsoft.VisualStudioCode` | Windows AppUserModelID |
+| `agentNotify.eventLogMaxEvents` | `300` | Keep the newest N events; 0 disables |
+| `agentNotify.eventLogMaxAgeDays` | `7` | Clear after N days without writes; 0 disables |
+| `agentNotify.eventLogMaxBytes` | `2097152` | Clear above this size; 0 disables |
 
-The internal command and setting prefix remains `claudeAlert` for compatibility with earlier versions.
+Settings now use the `agentNotify.` prefix. Values stored under the legacy `claudeAlert.` prefix are still read, and the old command IDs remain available as hidden aliases. After upgrading from 1.0.x, run **Install / Update Claude Hooks** once so hooks write to the new `.claude/notify/events.jsonl` path.
+
+`agentNotify.language` affects runtime messages (notifications, dialogs, output channel). Command titles and setting descriptions still follow VS Code's display language.
 
 ## How it works
 
@@ -140,7 +146,7 @@ The internal command and setting prefix remains `claudeAlert` for compatibility 
 Claude Code hooks (Stop / PermissionRequest / Elicitation / Notification)
         │  stdin JSON
         ▼
-<workspace>/.claude/alert/events.jsonl
+<workspace>/.claude/notify/events.jsonl
         │  workspace.fs polling (local or vscode-remote)
         ▼
 Windows-side extension → dedupe / cooldown → Windows Toast
@@ -148,7 +154,7 @@ Windows-side extension → dedupe / cooldown → Windows Toast
 
 ## Event log
 
-- The file is `<workspace>/.claude/alert/events.jsonl`.
+- The file is `<workspace>/.claude/notify/events.jsonl`.
 - It is local to the workspace and added to `.git/info/exclude`.
 - Every event carries a random nonce generated when the hooks were installed; forged events are ignored.
 - Automatic retention is silent and only logged to the **Agent Notify** output channel.

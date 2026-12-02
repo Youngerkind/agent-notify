@@ -78,12 +78,14 @@ export class EventLogMaintenance {
     try {
       await vscode.workspace.fs.writeFile(uri, encoded);
     } catch (err) {
-      this.log.appendLine(`[maintenance] failed to trim event log: ${String(err)}`);
+      this.log.appendLine(t('[maintenance] failed to trim event log: {0}', String(err)));
       return;
     }
 
     this.checkedSizes.set(key, encoded.byteLength);
-    this.log.appendLine(`[maintenance] kept the newest ${kept.length} of ${values.length} events: ${key}`);
+    this.log.appendLine(
+      t('[maintenance] kept the newest {0} of {1} events: {2}', kept.length, values.length, key),
+    );
     this.onRewritten(uri);
   }
 
@@ -91,10 +93,10 @@ export class EventLogMaintenance {
     try {
       await vscode.workspace.fs.writeFile(uri, new Uint8Array(0));
       this.checkedSizes.set(uri.toString(), 0);
-      this.log.appendLine(`[maintenance] cleared event log (${reason}): ${uri.toString()}`);
+      this.log.appendLine(t('[maintenance] cleared event log ({0}): {1}', reason, uri.toString()));
       this.onRewritten(uri);
     } catch (err) {
-      this.log.appendLine(`[maintenance] failed to clear event log: ${String(err)}`);
+      this.log.appendLine(t('[maintenance] failed to clear event log: {0}', String(err)));
     }
   }
 }
@@ -142,7 +144,7 @@ export async function clearEventLog(
 
   await vscode.workspace.fs.writeFile(uri, new Uint8Array(0));
   log.appendLine(
-    `[clear] cleared event log (${values.length} events, ${formatBytes(stat.size)}): ${uri.toString()}`,
+    t('[clear] cleared event log ({0} events, {1}): {2}', values.length, formatBytes(stat.size), uri.toString()),
   );
   return { uri, events: values.length, bytes: stat.size };
 }

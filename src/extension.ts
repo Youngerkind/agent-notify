@@ -18,18 +18,20 @@ import {
   type HookEventName,
 } from './install/hookInstaller';
 import { resolveShell } from './install/shell';
-import { t } from './l10n';
+import { getLanguage, initL10n, setLanguage, t } from './l10n';
 import { formatEvent } from './notify/format';
 import { Notifier } from './notify/notifier';
 import { StatusBar } from './statusBar';
 
-const NONCE_KEY = 'claudeAlert.nonce';
+const NONCE_KEY = 'agentNotify.nonce';
+const LEGACY_NONCE_KEY = 'claudeAlert.nonce';
 
 export function activate(context: vscode.ExtensionContext): void {
   const log = vscode.window.createOutputChannel('Agent Notify');
   context.subscriptions.push(log);
 
   let config = getConfig();
+  initL10n(context.extensionUri.fsPath, config.language);
   const nonce = ensureNonce(context);
   const notifier = new Notifier(context.extensionUri, log);
   const filter = new EventFilter(toFilterOptions(config));
@@ -75,15 +77,15 @@ export function activate(context: vscode.ExtensionContext): void {
     status.note(content.title);
     if (!config.enabled) return;
     if (!filter.accept(event)) {
-      log.appendLine('[event] suppressed by cooldown or dedupe');
+      log.appendLine(t('[event] suppressed by cooldown or dedupe'));
       return;
     }
     if (config.onlyWhenUnfocused && vscode.window.state.focused) {
-      log.appendLine('[event] window is focused; system toast skipped');
+      log.appendLine(t('[event] window is focused; system toast skipped'));
       return;
     }
     void notifier.notify(content, config.sound, config.toastAppId).catch((err: unknown) => {
-      log.appendLine(`[toast] failed: ${String(err)}`);
+      log.appendLine(t('[toast] failed: {0}', String(err)));
     });
   }
 
@@ -93,82 +95,104 @@ export function activate(context: vscode.ExtensionContext): void {
       if (state.focused) status.clearUnread();
     }),
     vscode.workspace.onDidChangeConfiguration((changed) => {
-      if (!changed.affectsConfiguration('claudeAlert')) return;
+      if (!changed.affectsConfiguration('agentNotify') && !changed.affectsConfiguration('claudeAlert')) return;
       const previous = config;
       config = getConfig();
+      setLanguage(config.language);
       filter.setOptions(toFilterOptions(config));
       status.setEnabled(config.enabled);
+      status.refresh();
       if (config.eventFile !== previous.eventFile || config.pollIntervalMs !== previous.pollIntervalMs) {
         reader.setEventFile(config.eventFile, config.pollIntervalMs);
       }
     }),
   );
 
-  context.subscriptions.push(
-    vscode.commands.registerCommand('claudeAlert.toggle', async () => {
-      const target = vscode.workspace.getConfiguration('claudeAlert');
-      await target.update('enabled', !target.get<boolean>('enabled', true), vscode.ConfigurationTarget.Global);
-    }),
-    vscode.commands.registerCommand('claudeAlert.testNotification', async () => {
-      await notifier.notify(
-        {
-          title: 'Agent Notify',
-          body: t('Test notification. If you see this, notifications are working.'),
-        },
-        config.sound,
-        config.toastAppId,
+  const register = (name: string, handler: (...args: unknown[]) => unknown): void => {
+    context.subscriptions.push(
+      vscode.commands.registerCommand(`agentNotify.${name}`, handler),
+      // Hidden aliases keep existing keybindings working after the rename.
+      vscode.commands.registerCommand(`claudeAlert.${name}`, handler),
+    );
+  };
+
+  register('switchLanguage', async () => {
+    const configuration = vscode.workspace.getConfiguration('agentNotify');
+    const next = getLanguage() === 'zh-cn' ? 'en' : 'zh-cn';
+    setLanguage(next);
+    await configuration.update('language', next, vscode.ConfigurationTarget.Global);
+  });
+
+  register('toggle', async () => {
+    const target = vscode.workspace.getConfiguration('agentNotify');
+    const legacy = vscode.workspace.getConfiguration('claudeAlert');
+    const current = target.get<boolean>('enabled', legacy.get<boolean>('enabled', true));
+    await target.update('enabled', !current, vscode.ConfigurationTarget.Global);
+  });
+
+  register('testNotification', async () => {
+    await notifier.notify(
+      {
+        title: 'Agent Notify',
+        body: t('Test notification. If you see this, notifications are working.'),
+      },
+      config.sound,
+      config.toastAppId,
+    );
+  });
+
+  register('installHooks', async () => {
+    const folder = await pickFolder();
+    if (folder) await installForFolder(folder);
+  });
+
+  register('removeHooks', async () => {
+    const folder = await pickFolder();
+    if (folder) await removeForFolder(folder);
+  });
+
+  register('openEventFile', async () => {
+    const folder = await pickFolder();
+    if (!folder) return;
+    const uri = eventFileUri(folder, config.eventFile);
+    if (!uri) {
+      void vscode.window.showErrorMessage(t('Agent Notify: The event file path is invalid.'));
+      return;
+    }
+    try {
+      const doc = await vscode.workspace.openTextDocument(uri);
+      await vscode.window.showTextDocument(doc, { preview: true });
+    } catch {
+      void vscode.window.showInformationMessage(
+        t('Agent Notify: The event file does not exist yet. Run Claude once and try again.'),
       );
-    }),
-    vscode.commands.registerCommand('claudeAlert.installHooks', async () => {
-      const folder = await pickFolder();
-      if (folder) await installForFolder(folder);
-    }),
-    vscode.commands.registerCommand('claudeAlert.removeHooks', async () => {
-      const folder = await pickFolder();
-      if (folder) await removeForFolder(folder);
-    }),
-    vscode.commands.registerCommand('claudeAlert.openEventFile', async () => {
-      const folder = await pickFolder();
-      if (!folder) return;
-      const uri = eventFileUri(folder, config.eventFile);
-      if (!uri) {
-        void vscode.window.showErrorMessage(t('Agent Notify: The event file path is invalid.'));
-        return;
-      }
+    }
+  });
+
+  register('clearEventLog', async () => {
+    const folders = await pickFoldersForClear();
+    if (!folders) return;
+
+    for (const folder of folders) {
       try {
-        const doc = await vscode.workspace.openTextDocument(uri);
-        await vscode.window.showTextDocument(doc, { preview: true });
-      } catch {
+        const result = await clearEventLog(folder, config.eventFile, log);
+        if (!result) continue;
+        await reader.resync(result.uri);
         void vscode.window.showInformationMessage(
-          t('Agent Notify: The event file does not exist yet. Run Claude once and try again.'),
+          t(
+            'Agent Notify: Cleared the Claude event log for "{0}" ({1} events, {2}).',
+            folder.name,
+            String(result.events),
+            formatBytes(result.bytes),
+          ),
+        );
+      } catch (err) {
+        void vscode.window.showErrorMessage(
+          t('Agent Notify: Failed to clear the event log: {0}', String(err)),
         );
       }
-    }),
-    vscode.commands.registerCommand('claudeAlert.clearEventLog', async () => {
-      const folders = await pickFoldersForClear();
-      if (!folders) return;
-
-      for (const folder of folders) {
-        try {
-          const result = await clearEventLog(folder, config.eventFile, log);
-          if (!result) continue;
-          await reader.resync(result.uri);
-          void vscode.window.showInformationMessage(
-            t(
-              'Agent Notify: Cleared the Claude event log for "{0}" ({1} events, {2}).',
-              folder.name,
-              String(result.events),
-              formatBytes(result.bytes),
-            ),
-          );
-        } catch (err) {
-          void vscode.window.showErrorMessage(
-            t('Agent Notify: Failed to clear the event log: {0}', String(err)),
-          );
-        }
-      }
-    }),
-  );
+    }
+  });
 
   setTimeout(() => void maybePromptInstall(), 3000);
 
@@ -288,7 +312,7 @@ export function activate(context: vscode.ExtensionContext): void {
     if (!current.autoPromptInstall || !vscode.workspace.isTrusted) return;
 
     for (const folder of vscode.workspace.workspaceFolders ?? []) {
-      if (await hasHooks(folder)) return;
+      if (await hasHooks(folder, current.eventFile)) return;
       const key = `prompted:${folder.uri.toString()}`;
       if (context.globalState.get<boolean>(key)) return;
 
@@ -320,8 +344,12 @@ function buildCommands(eventFile: string, nonce: string, shell: HookShell): Reco
 }
 
 function ensureNonce(context: vscode.ExtensionContext): string {
-  const existing = context.globalState.get<string>(NONCE_KEY);
-  if (existing && /^[a-f0-9]{16,64}$/.test(existing)) return existing;
+  const existing =
+    context.globalState.get<string>(NONCE_KEY) ?? context.globalState.get<string>(LEGACY_NONCE_KEY);
+  if (existing && /^[a-f0-9]{16,64}$/.test(existing)) {
+    if (!context.globalState.get<string>(NONCE_KEY)) void context.globalState.update(NONCE_KEY, existing);
+    return existing;
+  }
   const nonce = randomBytes(16).toString('hex');
   void context.globalState.update(NONCE_KEY, nonce);
   return nonce;

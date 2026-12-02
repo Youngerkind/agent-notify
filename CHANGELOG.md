@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+- Added **Agent Notify: Switch Language (English / 中文)** and the `agentNotify.language` setting; notifications and extension messages can switch at runtime, defaulting to English.
+- Renamed settings and command IDs to the `agentNotify` prefix. Legacy `claudeAlert` settings and keybindings keep working.
+- Moved the event log to `.claude/notify/events.jsonl`. Run **Install / Update Claude Hooks** once after upgrading from 1.0.x.
+- Localized output-channel messages.
+
 ## 1.0.1
 
 - Updated the repository, homepage, and issue links to the new GitHub project.

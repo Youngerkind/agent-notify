@@ -7,6 +7,8 @@ esbuild.buildSync({
     'src/events/retention.ts',
     'src/notify/format.ts',
     'src/install/hookCommand.ts',
+    'src/i18n.ts',
+    'src/l10n.ts',
   ],
   outdir: 'out/test',
   bundle: true,

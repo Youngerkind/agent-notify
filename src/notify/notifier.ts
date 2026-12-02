@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
 import * as vscode from 'vscode';
+import { t } from '../l10n';
 import type { NotificationContent } from './format';
 
 /**
@@ -44,12 +45,12 @@ export class Notifier {
         stderr += chunk.toString();
       });
       child.on('error', (err) => {
-        this.log.appendLine(`[toast] 启动 PowerShell 失败: ${String(err)}`);
+        this.log.appendLine(t('[toast] failed to start PowerShell: {0}', String(err)));
         resolve();
       });
       child.on('close', (code) => {
         if (code !== 0) {
-          this.log.appendLine(`[toast] PowerShell 退出码 ${code}: ${stderr.trim()}`);
+          this.log.appendLine(t('[toast] PowerShell exited with code {0}: {1}', String(code), stderr.trim()));
         }
         resolve();
       });

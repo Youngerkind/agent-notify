@@ -36,5 +36,20 @@
   "Agent Notify: \"{0}\" has no event log.": "Agent Notify: 「{0}」没有事件日志。",
   "Clear the event log for \"{0}\"? {1} events, about {2}.": "清空「{0}」的事件日志？当前 {1} 条，约 {2}。",
   "Clear": "清空",
-  "{0} is not a valid JSON object; no changes were made.": "{0} 不是合法的 JSON 对象，已中止（未做任何修改）。"
+  "{0} is not a valid JSON object; no changes were made.": "{0} 不是合法的 JSON 对象，已中止（未做任何修改）。",
+  "[poll] failed to read {0}: {1}": "[poll] 读取 {0} 失败：{1}",
+  "[poll] {0} exceeds 2 MB; cleared the event file": "[poll] {0} 超过 2 MB，已清空事件文件",
+  "[event] ignored: nonce mismatch or unknown format": "[event] 忽略事件：nonce 不匹配或格式未知",
+  "[event] ignored: payload is not an object": "[event] 忽略事件：payload 不是对象",
+  "[event] handler failed: {0}": "[event] 处理失败：{0}",
+  "[toast] failed to start PowerShell: {0}": "[toast] 启动 PowerShell 失败：{0}",
+  "[toast] PowerShell exited with code {0}: {1}": "[toast] PowerShell 退出码 {0}：{1}",
+  "[maintenance] failed to trim event log: {0}": "[maintenance] 裁剪事件日志失败：{0}",
+  "[maintenance] kept the newest {0} of {1} events: {2}": "[maintenance] 已保留最近 {0} 条（共 {1} 条）事件：{2}",
+  "[maintenance] cleared event log ({0}): {1}": "[maintenance] 已清空事件日志（{0}）：{1}",
+  "[maintenance] failed to clear event log: {0}": "[maintenance] 清空事件日志失败：{0}",
+  "[clear] cleared event log ({0} events, {1}): {2}": "[clear] 已清空事件日志（{0} 条，{1}）：{2}",
+  "[event] suppressed by cooldown or dedupe": "[event] 已被冷却或去重规则抑制",
+  "[event] window is focused; system toast skipped": "[event] 窗口处于前台，已跳过系统通知",
+  "[toast] failed: {0}": "[toast] 发送失败：{0}"
 }

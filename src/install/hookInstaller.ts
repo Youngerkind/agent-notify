@@ -1,8 +1,9 @@
 import * as vscode from 'vscode';
-import type { HookShell } from './hookCommand';
+import { HOOK_MARKER, LEGACY_HOOK_MARKER, type HookShell } from './hookCommand';
 import { t } from '../l10n';
 
-export const HOOK_MARKER = 'CLAUDE_ALERT_HOOK_V1';
+const HOOK_MARKERS = [HOOK_MARKER, LEGACY_HOOK_MARKER];
+
 export const HOOK_EVENTS = ['Stop', 'Notification', 'PermissionRequest', 'Elicitation'] as const;
 export type HookEventName = (typeof HOOK_EVENTS)[number];
 
@@ -60,13 +61,17 @@ export async function writePrepared(folder: vscode.WorkspaceFolder, prepared: Pr
   await excludeFromGit(folder);
 }
 
-export async function hasHooks(folder: vscode.WorkspaceFolder): Promise<boolean> {
+export async function hasHooks(folder: vscode.WorkspaceFolder, eventFile: string): Promise<boolean> {
   const raw = await readText(settingsUri(folder));
   if (raw === undefined) return false;
   try {
     const parsed: unknown = JSON.parse(raw);
     if (!isRecord(parsed) || !isRecord(parsed.hooks)) return false;
-    return Object.values(parsed.hooks).some((groups) => Array.isArray(groups) && groups.some(isOurGroup));
+    return Object.values(parsed.hooks).some(
+      (groups) =>
+        Array.isArray(groups) &&
+        groups.some((group) => isOurGroup(group) && groupMentionsEventFile(group, eventFile)),
+    );
   } catch {
     return false;
   }
@@ -125,9 +130,30 @@ async function readText(uri: vscode.Uri): Promise<string | undefined> {
 
 function isOurGroup(group: unknown): boolean {
   if (!isRecord(group) || !Array.isArray(group.hooks)) return false;
-  return group.hooks.some(
-    (entry) => isRecord(entry) && typeof entry.command === 'string' && entry.command.includes(HOOK_MARKER),
-  );
+  return group.hooks.some((entry) => {
+    if (!isRecord(entry) || typeof entry.command !== 'string') return false;
+    const command = entry.command;
+    return HOOK_MARKERS.some((marker) => command.includes(marker));
+  });
+}
+
+function groupMentionsEventFile(group: unknown, eventFile: string): boolean {
+  const parts = eventFile
+    .replace(/\\/g, '/')
+    .replace(/^\.\//, '')
+    .split('/')
+    .filter((part) => part.length > 0);
+  const file = parts.pop() ?? '';
+  const dir = parts.join('/');
+  if (!file) return false;
+
+  if (!isRecord(group) || !Array.isArray(group.hooks)) return false;
+  return group.hooks.some((entry) => {
+    if (!isRecord(entry) || typeof entry.command !== 'string') return false;
+    const command = entry.command.replace(/\\/g, '/');
+    // Bash embeds the full path; PowerShell joins the directory and file separately.
+    return (dir.length === 0 || command.includes(dir)) && command.includes(file);
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -150,7 +176,7 @@ async function excludeFromGit(folder: vscode.WorkspaceFolder): Promise<void> {
 
     const lines = current.split('\n').map((line) => (line.endsWith('\r') ? line.slice(0, -1) : line));
     const existing = new Set(lines);
-    const wanted = ['.claude/alert/', '.claude/settings.local.json'];
+    const wanted = ['.claude/notify/', '.claude/alert/', '.claude/settings.local.json'];
     const missing = wanted.filter((line) => !existing.has(line));
     if (missing.length === 0) return;
 

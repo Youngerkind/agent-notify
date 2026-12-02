@@ -1,7 +1,10 @@
 export type HookShell = 'bash' | 'powershell';
 
+export const HOOK_MARKER = 'AGENT_NOTIFY_HOOK_V1';
+export const LEGACY_HOOK_MARKER = 'CLAUDE_ALERT_HOOK_V1';
+
 export interface HookCommandOptions {
-  /** Workspace-relative event file path, e.g. ".claude/alert/events.jsonl". */
+  /** Workspace-relative event file path, e.g. ".claude/notify/events.jsonl". */
   eventFile: string;
   /** Hex nonce generated at install time; events without it are ignored. */
   nonce: string;
@@ -17,13 +20,13 @@ const EVENT_NAME = /^[A-Za-z]+$/;
 export function buildHookCommand(options: HookCommandOptions): string {
   const eventFile = options.eventFile.replace(/\\/g, '/').replace(/^\.\//, '');
   if (!eventFile || eventFile.startsWith('/') || eventFile.split('/').includes('..') || !SAFE_PATH.test(eventFile)) {
-    throw new Error(`claudeAlert.eventFile 不是安全的相对路径: ${options.eventFile}`);
+    throw new Error(`Invalid agentNotify.eventFile path: ${options.eventFile}`);
   }
   if (!NONCE.test(options.nonce)) {
-    throw new Error('claudeAlert: 内部 nonce 无效');
+    throw new Error('Invalid agentNotify nonce');
   }
   if (!EVENT_NAME.test(options.eventName)) {
-    throw new Error(`claudeAlert: 无效的事件名 ${options.eventName}`);
+    throw new Error(`Invalid agentNotify event name: ${options.eventName}`);
   }
 
   const { dir, file } = splitEventFile(eventFile);
@@ -31,7 +34,7 @@ export function buildHookCommand(options: HookCommandOptions): string {
   const wrapper = `{"alert":1,"nonce":"${options.nonce}","event":"${options.eventName}","payload":`;
 
   if (options.shell === 'bash') {
-    return `D="\${CLAUDE_PROJECT_DIR:-$PWD}"; mkdir -p "$D/${dir}" && { printf '${wrapper}'; cat; printf '}\\n'; } >> "$D/${eventFile}" # CLAUDE_ALERT_HOOK_V1`;
+    return `D="\${CLAUDE_PROJECT_DIR:-$PWD}"; mkdir -p "$D/${dir}" && { printf '${wrapper}'; cat; printf '}\\n'; } >> "$D/${eventFile}" # ${HOOK_MARKER}`;
   }
 
   return [
@@ -39,13 +42,13 @@ export function buildHookCommand(options: HookCommandOptions): string {
     'New-Item -ItemType Directory -Force $d | Out-Null',
     '$j = [Console]::In.ReadToEnd()',
     `('${wrapper}' + $j + '}') | Add-Content -Encoding UTF8 (Join-Path $d '${file}')`,
-    '# CLAUDE_ALERT_HOOK_V1',
+    '# AGENT_NOTIFY_HOOK_V1',
   ].join('; ');
 }
 
 export function splitEventFile(eventFile: string): { dir: string; file: string } {
   const parts = eventFile.split('/').filter((p) => p.length > 0);
   const file = parts.pop();
-  if (!file) throw new Error(`claudeAlert.eventFile 无效: ${eventFile}`);
+  if (!file) throw new Error(`Invalid agentNotify.eventFile: ${eventFile}`);
   return { dir: parts.length > 0 ? parts.join('/') : '.', file };
 }

@@ -10,6 +10,8 @@ const { EventFilter } = require('../out/test/events/filter.js');
 const { trimEvents, serializeEvents, isOlderThan, formatBytes } = require('../out/test/events/retention.js');
 const { formatEvent } = require('../out/test/notify/format.js');
 const { buildHookCommand, splitEventFile } = require('../out/test/install/hookCommand.js');
+const { normalizeLanguage, translate, formatMessage } = require('../out/test/i18n.js');
+const { initL10n, setLanguage, t } = require('../out/test/l10n.js');
 
 const NONCE = '0123456789abcdef0123456789abcdef';
 
@@ -176,15 +178,15 @@ test('formatEvent builds human-readable content', () => {
 
 test('buildHookCommand produces a bash command with marker, nonce and event', () => {
   const command = buildHookCommand({
-    eventFile: '.claude/alert/events.jsonl',
+    eventFile: '.claude/notify/events.jsonl',
     nonce: NONCE,
     shell: 'bash',
     eventName: 'Stop',
   });
-  assert.match(command, /CLAUDE_ALERT_HOOK_V1/);
+  assert.match(command, /AGENT_NOTIFY_HOOK_V1/);
   assert.match(command, new RegExp(NONCE));
   assert.match(command, /"event":"Stop"/);
-  assert.match(command, /\.claude\/alert\/events\.jsonl/);
+  assert.match(command, /\.claude\/notify\/events\.jsonl/);
   assert.match(command, /cat/);
 });
 
@@ -197,7 +199,7 @@ test('buildHookCommand validates paths and nonce', () => {
 });
 
 test('splitEventFile splits directory and file', () => {
-  assert.deepEqual(splitEventFile('.claude/alert/events.jsonl'), { dir: '.claude/alert', file: 'events.jsonl' });
+  assert.deepEqual(splitEventFile('.claude/notify/events.jsonl'), { dir: '.claude/notify', file: 'events.jsonl' });
   assert.deepEqual(splitEventFile('events.jsonl'), { dir: '.', file: 'events.jsonl' });
 });
 
@@ -237,9 +239,9 @@ test('generated bash command writes a wrapper with the hook payload', (t) => {
     return;
   }
 
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-alert-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-notify-'));
   const command = buildHookCommand({
-    eventFile: '.claude/alert/events.jsonl',
+    eventFile: '.claude/notify/events.jsonl',
     nonce: NONCE,
     shell: 'bash',
     eventName: 'PermissionRequest',
@@ -252,11 +254,42 @@ test('generated bash command writes a wrapper with the hook payload', (t) => {
   });
   assert.equal(result.status, 0, result.stderr);
 
-  const written = fs.readFileSync(path.join(dir, '.claude', 'alert', 'events.jsonl'), 'utf8');
+  const written = fs.readFileSync(path.join(dir, '.claude', 'notify', 'events.jsonl'), 'utf8');
   const { values } = splitJsonObjects(written);
   assert.equal(values.length, 1);
   assert.equal(values[0].alert, 1);
   assert.equal(values[0].nonce, NONCE);
   assert.equal(values[0].event, 'PermissionRequest');
   assert.deepEqual(values[0].payload, payload);
+});
+
+test('i18n normalizes language codes', () => {
+  assert.equal(normalizeLanguage('zh-cn'), 'zh-cn');
+  assert.equal(normalizeLanguage('zh-TW'), 'zh-cn');
+  assert.equal(normalizeLanguage('en'), 'en');
+  assert.equal(normalizeLanguage(undefined), 'en');
+});
+
+test('i18n translates placeholders and falls back to English', () => {
+  const catalog = { 'Hello {0}': '你好 {0}' };
+  assert.equal(translate('Hello {0}', ['world'], 'zh-cn', catalog), '你好 world');
+  assert.equal(translate('Missing {0}', ['x'], 'zh-cn', catalog), 'Missing x');
+  assert.equal(translate('Hello {0}', ['world'], 'en', catalog), 'Hello world');
+  assert.equal(formatMessage('{0} / {1}', ['a', 'b']), 'a / b');
+  assert.equal(formatMessage('{0} / {1}', ['a']), 'a / {1}');
+});
+
+test('l10n loads the Chinese catalog and switches at runtime', () => {
+  initL10n(path.join(__dirname, '..'), 'zh-cn');
+  assert.equal(t('Claude finished a task'), 'Claude 完成任务');
+  assert.equal(
+    t('Agent Notify: enabled\nClick to disable notifications'),
+    'Agent Notify: 已开启\n点击关闭通知',
+  );
+  assert.equal(
+    t('[event] ignored: nonce mismatch or unknown format'),
+    '[event] 忽略事件：nonce 不匹配或格式未知',
+  );
+  setLanguage('en');
+  assert.equal(t('Claude finished a task'), 'Claude finished a task');
 });

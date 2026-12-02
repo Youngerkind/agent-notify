@@ -40,7 +40,7 @@ function joinPath(base, ...parts) {
   return makeUri(joined);
 }
 
-const folderPath = process.env.CLAUDE_ALERT_SMOKE_DIR || path.join(os.tmpdir(), 'claude-alert-smoke-workspace');
+const folderPath = process.env.AGENT_NOTIFY_SMOKE_DIR || path.join(os.tmpdir(), 'agent-notify-smoke-workspace');
 const folderUri = makeUri(folderPath);
 
 const fakeVscode = {
@@ -113,7 +113,7 @@ const { splitJsonObjects } = require('../out/test/events/jsonStream.js');
 
 (async () => {
   await fsp.rm(folderPath, { recursive: true, force: true });
-  const eventDir = path.join(folderPath, '.claude', 'alert');
+  const eventDir = path.join(folderPath, '.claude', 'notify');
   await fsp.mkdir(eventDir, { recursive: true });
   const eventFile = path.join(eventDir, 'events.jsonl');
 
@@ -142,6 +142,10 @@ const { splitJsonObjects } = require('../out/test/events/jsonStream.js');
 
   extension.activate(context);
   assert.ok(context.subscriptions.length > 0, 'activate should register disposables');
+  assert.equal(globalState.get('agentNotify.nonce'), NONCE, 'legacy nonce should migrate to the new key');
+  assert.ok(commands.get('agentNotify.clearEventLog'), 'new command id should be registered');
+  assert.ok(commands.get('claudeAlert.clearEventLog'), 'legacy command id should remain as an alias');
+  assert.ok(commands.get('agentNotify.switchLanguage'), 'switchLanguage should be registered');
 
   // Activation runs maintenance before the reader starts.
   await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -175,12 +179,12 @@ const { splitJsonObjects } = require('../out/test/events/jsonStream.js');
   );
   await new Promise((resolve) => setTimeout(resolve, 1500));
   assert.ok(
-    logLines.slice(beforeForged).some((line) => line.includes('nonce 不匹配')),
+    logLines.slice(beforeForged).some((line) => line.includes('nonce mismatch')),
     'forged events should be rejected',
   );
 
   // Manual clear command.
-  const clear = commands.get('claudeAlert.clearEventLog');
+  const clear = commands.get('agentNotify.clearEventLog');
   assert.ok(clear, 'clearEventLog command should be registered');
   await clear();
   await new Promise((resolve) => setTimeout(resolve, 300));
